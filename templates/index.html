@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>💸 Split-Bill Karma & Petty Debt Ledger</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <!-- Header -->
+      <header>
+        <h1>💸 Split-Bill Karma & Petty Debt Ledger</h1>
+        <p class="tagline">
+          Stop sending 15 UPI payments. Let the graph do the math.
+        </p>
+      </header>
+
+      <!-- Tab Navigation -->
+      <div class="tabs">
+        <button class="tab active" data-tab="calculator">💰 Calculator</button>
+        <button class="tab" data-tab="karma">🏆 Karma Titles</button>
+      </div>
+
+      <!-- Calculator Tab -->
+      <div id="calculatorTab" class="tab-content active">
+        <!-- Group Setup -->
+        <div class="card">
+          <h2>👥 Group Setup</h2>
+          <div class="input-group">
+            <label>Group Name:</label>
+            <input
+              type="text"
+              id="groupName"
+              placeholder="e.g., Canteen Squad"
+              value="Canteen Squad"
+            />
+          </div>
+          <div class="input-group">
+            <label><strong>Members (comma separated):</strong></label>
+            <input
+              type="text"
+              id="members"
+              placeholder="Alice, Bob, Charlie, Diana, Eve"
+              value="Alice, Bob, Charlie, Diana, Eve"
+            />
+            <p class="hint">
+              💡 When splitting, hold <strong>Cmd (Mac)</strong> or
+              <strong>Ctrl (Windows)</strong> to select multiple people.
+            </p>
+          </div>
+          <div class="input-group">
+            <label>Expenses:</label>
+            <div id="expensesList"></div>
+            <div class="button-group">
+              <button class="btn btn-add" onclick="addExpense()">
+                + Add Expense
+              </button>
+              <button class="btn btn-clear" onclick="clearAllExpenses()">
+                Clear All
+              </button>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="calculate()">
+            🧮 Calculate & Settle
+          </button>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsSection" class="results-section hidden">
+          <!-- Balances -->
+          <div class="card">
+            <h2>📊 Who Owes Whom</h2>
+            <div id="balances"></div>
+          </div>
+
+          <!-- Transactions -->
+          <div class="card">
+            <h2>⚡ Minimum Transactions Needed</h2>
+            <div id="transactionCount"></div>
+            <div id="transactions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Karma Tab -->
+      <div id="karmaTab" class="tab-content hidden">
+        <div class="card">
+          <h2>🏆 Karma Titles</h2>
+          <div id="karmaResults"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let expenses = [];
+      let members = [];
+
+      document.addEventListener("DOMContentLoaded", () => {
+        addExpense();
+        setupTabs();
+        updateMemberOptions();
+      });
+
+      // Tab switching
+      function setupTabs() {
+        const tabs = document.querySelectorAll(".tab");
+        tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            tabs.forEach((t) => t.classList.remove("active"));
+            document
+              .querySelectorAll(".tab-content")
+              .forEach((c) => c.classList.remove("active"));
+            tab.classList.add("active");
+            const tabId = tab.dataset.tab + "Tab";
+            document.getElementById(tabId).classList.remove("hidden");
+            document.getElementById(tabId).classList.add("active");
+          });
+        });
+      }
+
+      // Add expense form
+      function addExpense() {
+        const list = document.getElementById("expensesList");
+        const div = document.createElement("div");
+        div.className = "expense-entry";
+        div.innerHTML = `
+                <div class="expense-row">
+                    <select class="expense-payer" onchange="updateMemberOptions()">
+                        <option value="">Who paid?</option>
+                    </select>
+                    <input type="number" step="0.01" class="expense-amount" placeholder="Amount" min="0">
+                    <input type="text" class="expense-desc" placeholder="Description (e.g., Biryani)">
+                    <select class="expense-split" multiple>
+                        <option value="">Split among (Hold Cmd/Ctrl)</option>
+                    </select>
+                    <button class="btn btn-remove" onclick="this.parentElement.parentElement.remove()">✕</button>
+                </div>
+            `;
+        list.appendChild(div);
+        updateMemberOptions();
+      }
+
+      // Clear all expenses
+      function clearAllExpenses() {
+        document.getElementById("expensesList").innerHTML = "";
+        document.getElementById("resultsSection").classList.add("hidden");
+        addExpense();
+      }
+
+      // Update member dropdowns
+      function updateMemberOptions() {
+        const memberInput = document.getElementById("members").value;
+        members = memberInput
+          .split(",")
+          .map((m) => m.trim())
+          .filter((m) => m);
+
+        const selects = document.querySelectorAll(
+          ".expense-payer, .expense-split",
+        );
+        selects.forEach((select) => {
+          const currentVal = Array.from(select.selectedOptions).map(
+            (o) => o.value,
+          );
+          const placeholder = select.options[0]?.text || "";
+          select.innerHTML = `<option value="">${placeholder}</option>`;
+          members.forEach((member) => {
+            const option = document.createElement("option");
+            option.value = member;
+            option.textContent = member;
+            select.appendChild(option);
+          });
+          // Restore selections
+          currentVal.forEach((val) => {
+            const option = select.querySelector(`option[value="${val}"]`);
+            if (option) option.selected = true;
+          });
+        });
+      }
+
+      // Calculate minimized transactions
+      async function calculate() {
+        const memberInput = document.getElementById("members").value;
+        members = memberInput
+          .split(",")
+          .map((m) => m.trim())
+          .filter((m) => m);
+
+        if (members.length < 2) {
+          alert("Please add at least 2 members!");
+          return;
+        }
+
+        // Collect expenses
+        expenses = [];
+        const expenseEntries = document.querySelectorAll(".expense-entry");
+
+        for (const entry of expenseEntries) {
+          const payer = entry.querySelector(".expense-payer").value;
+          const amount = parseFloat(
+            entry.querySelector(".expense-amount").value,
+          );
+          const desc = entry.querySelector(".expense-desc").value;
+
+          if (!payer || isNaN(amount) || amount <= 0) continue;
+
+          const splitSelect = entry.querySelector(".expense-split");
+          const splitAmong = Array.from(splitSelect.selectedOptions).map(
+            (o) => o.value,
+          );
+
+          if (splitAmong.length === 0) continue;
+
+          expenses.push({
+            payer,
+            amount,
+            description: desc,
+            split_among: splitAmong,
+          });
+        }
+
+        if (expenses.length === 0) {
+          alert(
+            "Please add at least one valid expense with a payer and split members!",
+          );
+          return;
+        }
+
+        try {
+          const response = await fetch("/api/calculate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              members,
+              expenses,
+            }),
+          });
+          const data = await response.json();
+
+          if (data.error) {
+            alert("Error: " + data.error);
+            return;
+          }
+
+          displayResults(data);
+          displayKarma(data);
+          document.getElementById("resultsSection").classList.remove("hidden");
+        } catch (e) {
+          alert("Error calculating. Make sure the server is running!");
+          console.error(e);
+        }
+      }
+
+      // Display results
+      function displayResults(data) {
+        // Balances
+        const balancesDiv = document.getElementById("balances");
+        balancesDiv.innerHTML = "";
+
+        // Sort by balance (most negative first)
+        const sortedBalances = Object.entries(data.balances).sort(
+          (a, b) => a[1] - b[1],
+        );
+
+        sortedBalances.forEach(([name, balance]) => {
+          const div = document.createElement("div");
+          div.className = "balance-item";
+          const colorClass =
+            balance > 0 ? "credit" : balance < 0 ? "debit" : "balanced";
+          const sign = balance > 0 ? "+" : "";
+          div.innerHTML = `
+                    <span class="name">${name}</span>
+                    <span class="balance ${colorClass}">
+                        ${sign}₹${balance.toFixed(2)}
+                    </span>
+                `;
+          balancesDiv.appendChild(div);
+        });
+
+        // Transaction count
+        const countDiv = document.getElementById("transactionCount");
+        countDiv.innerHTML = `
+                <p>Instead of <strong>${data.raw_debt_count}</strong> individual debts, you only need <strong style="color: var(--accent-green);">${data.transaction_count}</strong> efficient transaction(s)!</p>
+            `;
+
+        // Transactions
+        const transDiv = document.getElementById("transactions");
+        transDiv.innerHTML = "";
+
+        if (data.transactions.length === 0) {
+          transDiv.innerHTML =
+            "<p class='no-transactions'>Everyone is already settled! 🎉</p>";
+          return;
+        }
+
+        data.transactions.forEach(([from, to, amount]) => {
+          const div = document.createElement("div");
+          div.className = "transaction-item";
+          div.innerHTML = `
+                    <span class="from"><strong>${from}</strong></span>
+                    <span class="arrow">pays</span>
+                    <span class="to"><strong>${to}</strong></span>
+                    <span class="amount">₹${amount.toFixed(2)}</span>
+                `;
+          transDiv.appendChild(div);
+        });
+      }
+
+      // Display karma titles
+      function displayKarma(data) {
+        const karmaDiv = document.getElementById("karmaResults");
+        karmaDiv.innerHTML = "";
+
+        const summaryDiv = document.createElement("div");
+        summaryDiv.className = "karma-summary";
+        summaryDiv.innerHTML = `
+                <p>Total Paid: <strong>₹${data.karma_summary.total_paid}</strong></p>
+                <p>Balanced: <strong>${data.karma_summary.balanced}</strong> | 
+                   Generous: <strong>${data.karma_summary.generous}</strong> | 
+                   Takers: <strong>${data.karma_summary.takers}</strong></p>
+            `;
+        karmaDiv.appendChild(summaryDiv);
+
+        for (const [name, title] of Object.entries(data.karma_titles)) {
+          const balance = data.balances[name];
+          const div = document.createElement("div");
+          div.className = "karma-item";
+          const colorClass =
+            balance > 0 ? "credit" : balance < 0 ? "debit" : "balanced";
+          div.innerHTML = `
+                    <span class="name">${name}</span>
+                    <span class="title">${title}</span>
+                    <span class="balance ${colorClass}">
+                        ${balance > 0 ? "+" : ""}₹${balance.toFixed(2)}
+                    </span>
+                `;
+          karmaDiv.appendChild(div);
+        }
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,284 @@
+:root {
+  --primary: #2e8b57;
+  --primary-dark: #277549;
+  --secondary: #4a2c2a;
+  --accent-green: #2e8b57;
+  --accent-red: #cd5c5c;
+  --bg-light: #fff8dc;
+  --bg-card: #ffffff;
+  --text-dark: #2c1810;
+  --text-light: #666666;
+  --border: #e0d5c1;
+  --shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  --radius: 12px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  background: linear-gradient(
+    135deg,
+    var(--bg-light) 0%,
+    #f5deb3 50%,
+    #deb887 100%
+  );
+  min-height: 100vh;
+  color: var(--text-dark);
+  padding: 20px;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+header {
+  text-align: center;
+  padding: 30px 0;
+}
+
+header h1 {
+  font-size: 2.2rem;
+  color: var(--secondary);
+  margin-bottom: 10px;
+}
+
+.tagline {
+  font-size: 1.1rem;
+  color: var(--text-light);
+  font-style: italic;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 12px 20px;
+  font-size: 1rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: white;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+}
+
+.tab:hover {
+  background: var(--bg-light);
+}
+
+.tab.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 25px;
+  margin: 15px 0;
+  box-shadow: var(--shadow);
+}
+
+.card h2 {
+  color: var(--secondary);
+  margin-bottom: 15px;
+  font-size: 1.3rem;
+}
+
+.input-group {
+  margin: 15px 0;
+}
+
+.input-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 5px;
+  color: var(--secondary);
+}
+
+.input-group input,
+.input-group select {
+  width: 100%;
+  padding: 10px;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.hint {
+  font-size: 0.85rem;
+  color: var(--text-light);
+  margin-top: 5px;
+  font-style: italic;
+}
+
+.expense-entry {
+  background: #fafafa;
+  padding: 15px;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+
+.expense-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.expense-row input,
+.expense-row select {
+  flex: 1;
+  min-width: 120px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.expense-row .expense-amount {
+  max-width: 120px;
+}
+
+.button-group {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.btn {
+  padding: 10px 20px;
+  font-size: 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-weight: 600;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: white;
+  width: 100%;
+  padding: 14px;
+  font-size: 1.1rem;
+  margin-top: 15px;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-add {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-clear {
+  background: var(--accent-red);
+  color: white;
+}
+
+.btn-remove {
+  background: var(--accent-red);
+  color: white;
+  padding: 8px 12px;
+}
+
+.balance-item,
+.karma-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.balance-item:last-child,
+.karma-item:last-child {
+  border-bottom: none;
+}
+
+.balance,
+.karma-item .balance {
+  font-weight: bold;
+}
+
+.credit {
+  color: var(--accent-green);
+}
+
+.debit {
+  color: var(--accent-red);
+}
+
+.balanced {
+  color: var(--text-light);
+}
+
+.transaction-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  background: #f9f9f9;
+  border-radius: 6px;
+  margin: 5px 0;
+}
+
+.arrow {
+  color: var(--text-light);
+}
+
+.amount {
+  margin-left: auto;
+  font-weight: bold;
+  color: var(--secondary);
+}
+
+.no-transactions {
+  text-align: center;
+  color: var(--accent-green);
+  font-weight: bold;
+  padding: 20px;
+}
+
+.karma-summary {
+  background: var(--bg-light);
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.karma-item .title {
+  color: var(--secondary);
+  font-style: italic;
+}
